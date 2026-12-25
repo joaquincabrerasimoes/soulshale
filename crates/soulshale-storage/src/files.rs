@@ -243,6 +243,22 @@ pub fn read_gzip_nbt_or_old(path: &Path) -> io::Result<Option<Compound>> {
     }
 }
 
+/// Writes a copied file through to the disk. It is opened for writing: Windows flushes no file
+/// that is only open for reading.
+pub fn sync_copy(path: &Path) -> io::Result<()> {
+    File::options().write(true).open(path)?.sync_all()
+}
+
+/// `path` with `/` between its parts on every system, as plugins read it.
+pub fn slashed(path: &Path) -> String {
+    let text = path.to_string_lossy();
+    if std::path::MAIN_SEPARATOR == '/' {
+        text.into_owned()
+    } else {
+        text.replace(std::path::MAIN_SEPARATOR, "/")
+    }
+}
+
 pub(crate) fn sync_parent(path: &Path) -> io::Result<()> {
     if let Some(dir) = path.parent().filter(|dir| !dir.as_os_str().is_empty()) {
         sync_directory(dir)?;

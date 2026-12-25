@@ -216,7 +216,7 @@ mod tests {
             }],
             ..Remaining::default()
         };
-        let text = found(&remaining).join("\n");
+        let text = found(&remaining).join("\n").replace('\\', "/");
         for part in [
             "3 world files",
             "soulshale convert --to soulshale",

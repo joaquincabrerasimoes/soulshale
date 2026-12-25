@@ -303,7 +303,7 @@ fn place(from: &Path, to: &Path) -> io::Result<()> {
         return Ok(());
     }
     fs::copy(from, to)?;
-    File::open(to)?.sync_all()?;
+    soulshale_storage::files::sync_copy(to)?;
     if !same_contents(from, to)? {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,

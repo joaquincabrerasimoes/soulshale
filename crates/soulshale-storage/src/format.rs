@@ -987,7 +987,7 @@ pub fn upgrade_world(
                 return Err(journal::conflict(&copy));
             }
             fs::copy(&job.source, &copy)?;
-            fs::File::open(&copy)?.sync_all()?;
+            files::sync_copy(&copy)?;
             files::sync_parent(&copy)?;
         }
         fs::rename(&job.target, &job.source)?;

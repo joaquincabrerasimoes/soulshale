@@ -1,6 +1,9 @@
 //! What a sandboxed plugin may not do holds for what it leaves behind to run later too, and
 //! `commands.blocked` for the plugin calls that do the same as a command.
 
+// Its setup uses the data pack helper of `plugin_data_packs_tests`, which needs Unix.
+#![cfg(unix)]
+
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 

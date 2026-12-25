@@ -30,6 +30,7 @@ use super::{
 };
 use crate::PluginFrame;
 use soulshale_server_state::WorldId;
+use soulshale_storage::files::slashed;
 
 /// The server's shared state while it runs; `NOT_FOUND` while it starts or stops, when no
 /// world is loaded (Paper answers `null` there).
@@ -236,15 +237,10 @@ impl WorldsGlobal for Services {
         let key_dir = dims
             .name(id)
             .and_then(|key| global.plugin_key_dir(Path::new(&self.level_name), key))
-            .map(|dir| dir.to_string_lossy().into_owned());
+            .map(|dir| slashed(&dir));
         let dimension_dir = dims
             .dir(id)
-            .map(|dir| {
-                dir.strip_prefix(&self.dir)
-                    .unwrap_or(&dir)
-                    .to_string_lossy()
-                    .into_owned()
-            })
+            .map(|dir| slashed(dir.strip_prefix(&self.dir).unwrap_or(&dir)))
             .unwrap_or_default();
         // An extra world in a dimension folder of the default world (Paper 26's place) is that
         // folder, as Paper's World.getWorldFolder (Multiverse deletes it).
@@ -253,12 +249,10 @@ impl WorldsGlobal for Services {
                 && Path::new(&dimension_dir)
                     .starts_with(Path::new(&self.level_name).join("dimensions")))
             .then(|| {
-                soulshale_storage::dimension_dir(
+                slashed(&soulshale_storage::dimension_dir(
                     Path::new(&self.level_name),
                     dims.name_or_overworld(id),
-                )
-                .to_string_lossy()
-                .into_owned()
+                ))
             })
         });
         out(&WorldInfo {

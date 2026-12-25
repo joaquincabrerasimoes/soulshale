@@ -1,3 +1,5 @@
+# The same line endings on every system: tests compare generated files byte by byte.
+* text=auto eol=lf
 # Generated and collective files merge with the `soulshale` merge driver: parallel additions
 # there merge without conflicts. Install it with `cargo xtask setup` (see docs/development.md);
 # without it git merges these files as usual. The driver takes both sides of a conflict where

@@ -13,7 +13,8 @@ fn copy_all(from: &Path, to: &Path) {
         let target = to.join(entry.file_name());
         if entry.file_type().unwrap().is_dir() {
             copy_all(&entry.path(), &target);
-        } else {
+        } else if !target.ends_with("session.lock") {
+            // The running server holds its lock, and Windows lets nobody read a locked file.
             copy_file(&entry.path(), &target);
         }
     }

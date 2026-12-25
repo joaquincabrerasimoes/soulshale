@@ -131,7 +131,8 @@ fn glass_is_saved(dir: &Path) -> bool {
             let to = to.join(entry.file_name());
             if entry.file_type().unwrap().is_dir() {
                 copy(&entry.path(), &to);
-            } else {
+            } else if !to.ends_with("session.lock") {
+                // The running server holds its lock, and Windows lets nobody read a locked file.
                 fs::copy(entry.path(), to).unwrap();
             }
         }

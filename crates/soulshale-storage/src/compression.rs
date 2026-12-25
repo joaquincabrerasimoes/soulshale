@@ -523,6 +523,10 @@ mod tests {
     /// What inflates to more than the machine has is an error before it is held.
     #[test]
     fn a_record_the_memory_does_not_hold_is_refused() {
+        // Only checked where the system tells its free memory.
+        if limits::available_memory().is_none() {
+            return;
+        }
         let error = large_fits(usize::MAX / 4).unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::OutOfMemory);
         assert!(large_fits(LARGE_RECORD).is_ok());

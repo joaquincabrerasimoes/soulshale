@@ -98,6 +98,10 @@ fn background_jobs_run_lowest_priority_first() {
 /// runs what is queued itself and leaves such a worker's job to the end of the process.
 #[test]
 fn shutdown_does_not_wait_for_a_starved_worker() {
+    // No worker is lowered where the system has no such classes.
+    if !soulshale_platform::thread::CLASSES {
+        return;
+    }
     let limits = crate::budget::Limits {
         cpu: 4.0,
         cpu_source: "test",

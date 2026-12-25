@@ -117,7 +117,8 @@ fn copy_dir(from: &Path, to: &Path) {
         let target = to.join(path.file_name().unwrap());
         if path.is_dir() {
             copy_dir(&path, &target);
-        } else {
+        } else if !target.ends_with("session.lock") {
+            // The running server holds its lock, and Windows lets nobody read a locked file.
             fs::copy(&path, &target).unwrap();
         }
     }

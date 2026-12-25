@@ -61,7 +61,10 @@ fn plugins_delete_unloaded_worlds() {
     if fs::symlink(&aside, &folder, true).is_ok() {
         assert_eq!(delete(&services, "arena"), Err(status::DENIED), "a link");
         assert!(aside.join("level.dat").is_file());
-        fs::remove_file(&folder).unwrap();
+        // A link to a folder is a folder on Windows.
+        fs::remove_file(&folder)
+            .or_else(|_| fs::remove_dir(&folder))
+            .unwrap();
     }
     fs::rename(&aside, &folder).unwrap();
     fs::create_dir_all(folder.join("inner")).unwrap();
