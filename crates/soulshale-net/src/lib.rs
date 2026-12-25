@@ -267,6 +267,7 @@ impl VirtualOpener {
         );
         // In-process clients and those of an embedding host; the others are Bedrock players.
         conn.java = memory || bound != usize::MAX;
+        conn.in_process = memory && bound == usize::MAX;
         self.runtime.spawn(outbound::virtual_writer(
             client_tx,
             out_rx,

@@ -15,7 +15,7 @@ use soulshale_base::hash::{FxHashMap, FxHashSet};
 use soulshale_base::{BlockPos, ChunkPos, SectionPos};
 use soulshale_chunk::{Chunk, ContainerData, PalettedContainer, Section, bits};
 use soulshale_config::{AntiXrayMode, AntiXrayRules};
-use soulshale_data::block::{BlockId, BlockState, STATE_COUNT, flags};
+use soulshale_data::block::{BlockId, BlockState, flags};
 use soulshale_world::chunks::Chunks;
 
 /// The prepared Anti-Xray settings of one world; `None` of [`AntiXray::new`] when disabled.
@@ -40,7 +40,8 @@ impl AntiXray {
     /// listed block exists.
     pub fn new(rules: &AntiXrayRules, dimension: &str) -> Option<AntiXray> {
         let state = |name: &str| BlockId::by_name(name).map(|b| b.default_state().0);
-        let mut masked = vec![0u64; STATE_COUNT.div_ceil(64)].into_boxed_slice();
+        let mut masked =
+            vec![0u64; soulshale_data::content::state_count().div_ceil(64)].into_boxed_slice();
         let mut mark = |names: &[String]| {
             for name in names {
                 let Some(block) = BlockId::by_name(name) else {

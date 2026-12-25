@@ -13,7 +13,7 @@ use soulshale_base::random::RandomSource;
 use soulshale_base::{BlockPos, Direction, Vec3};
 use soulshale_block::{PosExt, StateExt, fire_state_with_age, tags};
 use soulshale_config::GameMode;
-use soulshale_data::block::{BLOCK_COUNT, BlockId, BlockState, flags, ids};
+use soulshale_data::block::{BlockId, BlockState, flags, ids};
 use soulshale_data::fluid::FluidState;
 
 use super::hook_events as he;
@@ -265,7 +265,7 @@ const COLORS: [&str; 16] = [
 fn odds_table() -> &'static [(u8, u8)] {
     static TABLE: OnceLock<Box<[(u8, u8)]>> = OnceLock::new();
     TABLE.get_or_init(|| {
-        let mut table = vec![(0, 0); BLOCK_COUNT].into_boxed_slice();
+        let mut table = vec![(0, 0); soulshale_data::content::block_count()].into_boxed_slice();
         for &(name, ignite, burn) in ODDS {
             if let Some(block) = BlockId::by_name(name) {
                 table[usize::from(block.0)] = (ignite, burn);
@@ -288,6 +288,15 @@ fn odds_table() -> &'static [(u8, u8)] {
     })
 }
 
+/// The odds of the state's block. Blocks a plugin adds have none; the table lacks them when a
+/// plugin's `load` asked for the odds of a block before they were installed.
+fn odds(state: BlockState) -> (u8, u8) {
+    odds_table()
+        .get(usize::from(state.block().0))
+        .copied()
+        .unwrap_or_default()
+}
+
 fn waterlogged(state: BlockState) -> bool {
     state.get(WATERLOGGED) == Some(true)
 }
@@ -297,7 +306,7 @@ fn burn_odds(state: BlockState) -> i32 {
     if waterlogged(state) {
         0
     } else {
-        i32::from(odds_table()[usize::from(state.block().0)].1)
+        i32::from(odds(state).1)
     }
 }
 
@@ -306,7 +315,7 @@ pub fn ignite_odds(state: BlockState) -> i32 {
     if waterlogged(state) {
         0
     } else {
-        i32::from(odds_table()[usize::from(state.block().0)].0)
+        i32::from(odds(state).0)
     }
 }
 

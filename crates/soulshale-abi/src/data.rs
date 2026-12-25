@@ -135,6 +135,25 @@ decl! {
             /// The largest chunk it takes, in bytes. Its result may be larger.
             MAX_NBT = 1 << 22,
         }
+        /// Which optional fields of a [`BlockRegistration`] are set; the block has the value of
+        /// `like` for the others. Since 1.14.
+        pub mod block_field: u32 {
+            /// `hardness`.
+            HARDNESS = 1,
+            /// `blast_resistance`.
+            BLAST_RESISTANCE = 2,
+            /// `light_emission`.
+            LIGHT_EMISSION = 4,
+        }
+        /// Limits of `register_block` and `register_item`. Since 1.14.
+        pub mod registration_limits: u32 {
+            /// The longest name of a block, an item, a property or a value, in bytes.
+            MAX_NAME = 256,
+            /// The most properties of a block.
+            MAX_PROPERTIES = 32,
+            /// The largest stack of an item (`minecraft:max_stack_size`).
+            MAX_STACK_SIZE = 99,
+        }
         /// Flags of [`EntityTypeInfo`]. Since 1.3.
         pub mod entity_type_flag: u32 {
             /// Immune to fire (`fireImmune`).
@@ -162,6 +181,71 @@ decl! {
             pub drop: Option<DropFn>,
             /// Passed to `run` and `drop`.
             pub user: *mut c_void,
+        }
+        /// Since 1.14. A property of a [`BlockRegistration`]. One with the name and the values (in
+        /// their order) of a Vanilla property is that property for the game's code too, which
+        /// turns a `facing` with a structure, for example.
+        pub struct BlockProperty {
+            /// Its name (`lit`): `a-z`, `0-9` and `_`.
+            pub name: Str,
+            /// Its values in their order (Vanilla's booleans: `true`, `false`), spelled like the
+            /// name, at least one and none twice.
+            pub values: Items<Str>,
+            /// The value of the block's default state.
+            pub default_value: Str,
+        }
+        /// Since 1.14. A block a plugin adds (`register_block`).
+        pub struct BlockRegistration {
+            /// Size of this record in bytes.
+            pub size: u32,
+            /// The fields that are set, from [`block_field`].
+            pub fields: u32,
+            /// Its name with its namespace (`myplugin:tin_block`).
+            pub name: Str,
+            /// The Vanilla block it is like, or one state of it (`minecraft:furnace[lit=true]`):
+            /// every state of the new block has the shapes, sounds, light, map colour, piston
+            /// reaction and tool rule of that state. What does not come along: its properties
+            /// (name those the block has too), its block entity, and what it does by itself, such
+            /// as a lamp that redstone switches.
+            pub like: Str,
+            /// Its properties, in any order.
+            pub properties: Items<BlockProperty>,
+            /// Destroy time (`-1` for an unbreakable block).
+            pub hardness: f32,
+            /// Explosion resistance.
+            pub blast_resistance: f32,
+            /// Light every state emits, 0 to 15.
+            pub light_emission: u32,
+        }
+        /// Since 1.14. The ids of an added block (`register_block`). They are final.
+        pub struct AddedBlock {
+            /// Size of this record in bytes.
+            pub size: u32,
+            /// Its id in the `minecraft:block` registry.
+            pub id: u32,
+            /// Its first state: a block's states have consecutive ids. They count through the
+            /// properties sorted by name, the last one fastest, each through its values in order.
+            pub first_state: BlockState,
+            /// The number of its states.
+            pub state_count: u32,
+            /// Its default state.
+            pub default_state: BlockState,
+        }
+        /// Since 1.14. An item a plugin adds (`register_item`).
+        pub struct ItemRegistration {
+            /// Size of this record in bytes.
+            pub size: u32,
+            /// The largest stack, up to [`registration_limits::MAX_STACK_SIZE`]; 0 for that of
+            /// `like`.
+            pub max_stack_size: u32,
+            /// Its name with its namespace (`myplugin:tin_ingot`).
+            pub name: Str,
+            /// The Vanilla item whose default components it has, except for its name, model and
+            /// stack size.
+            pub like: Str,
+            /// The block it places: an added one or Vanilla's; empty for none. The first item of
+            /// an added block is what the block gives when it is picked.
+            pub block: Str,
         }
         /// Static facts of an entity type (`entity_type`). Since 1.3.
         pub struct EntityTypeInfo {
@@ -312,12 +396,13 @@ output_by_pointer!(
     ItemTypeInfo,
     BlockStateInfo,
     EntityTypeInfo,
-    AttributeInfo
+    AttributeInfo,
+    AddedBlock
 );
 
 interface! {
     /// Configuration, rules, registries, tags, keys and data packs.
-    pub interface Data = "soulshale.data" (1, 13), export soulshale_data {
+    pub interface Data = "soulshale.data" (1, 14), export soulshale_data {
         /// Loads `config.toml` from the data folder; writes `defaults` there first when the
         /// file does not exist. Keys are read with the `config_*` functions.
         fn config_load(plugin: PluginId, defaults: Str) [host];
@@ -496,6 +581,30 @@ interface! {
         /// attribute, [`status::INVALID_ARGUMENT`] for a maximum that is not finite or below the
         /// lowest value, which never changes. Any thread; also in `load`.
         fn set_attribute_max(plugin: PluginId, attribute: Key, max: f64) [global];
+        /// Since 1.14. Adds a block to the game; in `load` only. The ids in the result are final:
+        /// added blocks get those after Vanilla's in the order of their registration, plugin after
+        /// plugin in load order. The block itself exists once every plugin is loaded: until then
+        /// other functions (`parse_state`, `block_type`) do not know it. Drops, tags and recipes
+        /// come from data packs, such as the plugin's own.
+        ///
+        /// A registration is never taken back, also when the plugin's `load` fails later or the
+        /// plugin is turned off: worlds would lose the blocks. The blocks and items belong to the
+        /// process: every server in it has those of the first one that started. A plugin that
+        /// registers exactly the same again (a development reload, a later server) gets the ids it
+        /// had.
+        ///
+        /// A world keeps the names of its block ids and opens only when they still fit: new blocks
+        /// go after the ones before them, and none may be removed or change its properties.
+        ///
+        /// [`status::INVALID_ARGUMENT`]: a name, property or number that is not valid, a name that
+        /// is taken, or an unknown `like`. [`status::LIMIT`]: more than [`registration_limits`]
+        /// allow, or no ids are left. [`status::WRONG_PHASE`]: not in `load`, or the blocks of the
+        /// process are fixed already. The message says what is wrong.
+        fn register_block(plugin: PluginId, spec: In<BlockRegistration>) -> AddedBlock [host];
+        /// Since 1.14. Adds an item to the game, with the rules and errors of `register_block`,
+        /// and answers its id in the `minecraft:item` registry. Its block has to be registered
+        /// before it.
+        fn register_item(plugin: PluginId, spec: In<ItemRegistration>) -> u32 [host];
     }
 }
 

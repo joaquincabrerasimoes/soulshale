@@ -7,6 +7,7 @@ source. See [Plugin development](../docs/plugins.md).
 | Example | Shows |
 |---|---|
 | [`hello`](hello) | The smallest plugin: a configurable join message and a `/hello` command answering in the player's language (`lang/`) |
+| [`blocks`](blocks) | New blocks and items with their drops and tool tag in the package's data pack; players need a mod with the same blocks |
 | [`commands`](commands) | A command tree with arguments, suggestions and permissions |
 | [`protect`](protect) | Protected regions through block and entity events, and as answers to other plugins |
 | [`shop-menu`](shop-menu) | A shop menu with item stacks and persistent data |

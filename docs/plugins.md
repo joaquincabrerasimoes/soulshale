@@ -34,7 +34,7 @@ Paper and Spigot plugins run too: see [Paper and Spigot plugins](#paper-and-spig
 | [Build a host](plugins-host.md) | Running Soulshale plugins (and the Open Bukkit Layer) on another server: the host crate and its snapshot, the contract, tiers, the events to fire first, a JVM in your process, the conformance kit. |
 
 Examples, each about one topic, are in [`examples/`](../examples): `hello` (the smallest
-plugin), `commands`, `protect`, `shop-menu`, `world-edit`, `npc`, `generator`, `packets`,
+plugin), `blocks` (new blocks and items), `commands`, `protect`, `shop-menu`, `world-edit`, `npc`, `generator`, `packets`,
 `anticheat`, `service`, `shop-api` and `shop-client` (functions other plugins call) and `c-plugin`.
 
 To share a plugin, see [Publishing your plugin](#publishing-your-plugin).
@@ -256,6 +256,7 @@ Some native plugins stay on while the server runs. The answer names the reason:
 | Generates terrain (generators, density functions, populators) | Its worlds would go on without it |
 | Stores the data of the players | Players could lose data |
 | Changed the game's registries | They are fixed once the server runs |
+| Adds [blocks or items](plugins-worlds.md#adding-blocks-and-items) | Worlds are saved with them |
 | Runs other plugins (Open Bukkit Layer, WebAssembly layer) | All of its plugins would stop; turn those off one by one |
 | Is needed by another plugin that runs | Turn that one off first |
 

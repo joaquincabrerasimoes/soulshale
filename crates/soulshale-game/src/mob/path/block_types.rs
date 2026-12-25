@@ -5,7 +5,7 @@ use super::PathType;
 use soulshale_base::BlockPos;
 use soulshale_block::{Class, class_of_block};
 use soulshale_data::block::property::{LAYERS, LIT, OPEN, WATERLOGGED};
-use soulshale_data::block::{BlockState, STATE_COUNT, flags, ids};
+use soulshale_data::block::{BlockState, flags, ids};
 use soulshale_data::names;
 use std::sync::OnceLock;
 
@@ -118,7 +118,7 @@ fn compute_pathfindable(state: BlockState, ty: Computation) -> bool {
 pub fn is_pathfindable(state: BlockState, ty: Computation) -> bool {
     static TABLE: OnceLock<Vec<u8>> = OnceLock::new();
     let table = TABLE.get_or_init(|| {
-        (0..STATE_COUNT)
+        (0..soulshale_data::content::state_count())
             .map(|s| {
                 let state = BlockState(u16::try_from(s).unwrap_or(0));
                 u8::from(compute_pathfindable(state, Computation::Land))
@@ -212,7 +212,7 @@ fn compute_state_type(state: BlockState) -> PathType {
 fn state_table() -> &'static [u8] {
     static TABLE: OnceLock<Vec<u8>> = OnceLock::new();
     TABLE.get_or_init(|| {
-        (0..STATE_COUNT)
+        (0..soulshale_data::content::state_count())
             .map(|s| {
                 let state = BlockState(u16::try_from(s).unwrap_or(0));
                 compute_state_type(state) as u8
@@ -325,7 +325,7 @@ pub(super) fn shape_tops() -> &'static (Vec<u8>, Vec<f64>) {
     static TABLE: OnceLock<(Vec<u8>, Vec<f64>)> = OnceLock::new();
     TABLE.get_or_init(|| {
         let mut tops: Vec<f64> = Vec::new();
-        let index = (0..STATE_COUNT)
+        let index = (0..soulshale_data::content::state_count())
             .map(|s| {
                 let top = compute_shape_top(BlockState(u16::try_from(s).unwrap_or(0)));
                 match tops.iter().position(|&t| t.to_bits() == top.to_bits()) {

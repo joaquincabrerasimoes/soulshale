@@ -14,17 +14,21 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 #[path = "examples/translations.rs"]
 mod translations;
 #[path = "examples/trim.rs"]
 mod trim;
 
+use soulshale_abi::data::{AddedBlock, BlockRegistration, ItemRegistration};
 use soulshale_abi::events::respawn_reason;
 
+use soulshale_plugin_host::api::Error;
 use soulshale_plugin_host::{
-    Arg, ArgValue, ConfiguringPlayer, EventWorlds, Location, NewText, NoWorlds, OfferedPack,
-    PacketInterest, PacketProtocol, PluginHost, Protocol, RespawnPlace, Sender, Settings, loader,
+    Arg, ArgValue, ConfiguringPlayer, ContentRegistry, ContentRegistryRef, EventWorlds, Location,
+    NewText, NoWorlds, OfferedPack, PacketInterest, PacketProtocol, PluginHost, Protocol,
+    RespawnPlace, Sender, Settings, loader,
 };
 
 /// A protocol with a few play packets, for the packet listeners of the examples.
@@ -43,8 +47,9 @@ impl PacketProtocol for TestProtocol {
 }
 
 /// The Rust examples: (folder, package, library).
-const EXAMPLES: [&str; 12] = [
+const EXAMPLES: [&str; 13] = [
     "hello",
+    "blocks",
     "commands",
     "protect",
     "shop-menu",
@@ -57,6 +62,40 @@ const EXAMPLES: [&str; 12] = [
     "shop-api",
     "shop-client",
 ];
+
+/// Counts the blocks and items the examples add.
+#[derive(Default)]
+struct TestContent {
+    blocks: AtomicU32,
+    items: AtomicU32,
+}
+
+impl TestContent {
+    fn added(&self) -> [u32; 2] {
+        [&self.blocks, &self.items].map(|n| n.load(Ordering::Relaxed))
+    }
+}
+
+impl ContentRegistry for TestContent {
+    fn register_block(&self, _: &BlockRegistration) -> Result<AddedBlock, Error> {
+        let id = self.blocks.fetch_add(1, Ordering::Relaxed);
+        Ok(AddedBlock {
+            size: soulshale_abi::size_of::<AddedBlock>(),
+            id,
+            first_state: id,
+            state_count: 1,
+            default_state: id,
+        })
+    }
+
+    fn register_item(&self, _: &ItemRegistration) -> Result<u32, Error> {
+        Ok(self.items.fetch_add(1, Ordering::Relaxed))
+    }
+
+    fn install(&self) -> Result<(), String> {
+        Ok(())
+    }
+}
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -327,9 +366,11 @@ fn examples_and_conformance_load_through_the_abi() {
     // SAFETY: no other thread of this test binary reads or writes the environment.
     unsafe { std::env::set_var("SOULSHALE_CONFORMANCE_OUT", &results) };
 
+    let content = std::sync::Arc::new(TestContent::default());
     let host = PluginHost::load(
         &plugins,
         Settings {
+            content: Some(ContentRegistryRef(content.clone())),
             enabled: true,
             skip_crashed: false,
             required: Vec::new(),
@@ -346,6 +387,7 @@ fn examples_and_conformance_load_through_the_abi() {
     loaded.sort();
     ids.sort();
     assert_eq!(loaded, ids, "every plugin loads");
+    assert_eq!(content.added(), [2, 2], "of the blocks example");
 
     let trees = host.command_trees();
     for command in [

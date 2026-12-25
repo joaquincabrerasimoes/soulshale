@@ -307,6 +307,8 @@ impl ServerBuilder {
             setup::load_plugins(&dir, &config, phases.started, &self.vanilla_pack);
         #[cfg(test)]
         setup::load_linked(&plugins, self.linked)?;
+        // Before anything builds a table with an entry per block or item.
+        plugins.install_content().map_err(StartError::Io)?;
         phases.lap("plugins");
         let (compute, workers) = start_compute(self.scheduler, memory, &config, &budget, &dir)?;
         let mut starting = setup::Starting(Some(compute.clone()));

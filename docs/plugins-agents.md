@@ -507,6 +507,7 @@ services for addons; `AGENTS.md` from the [template](plugin-agents-template.md);
 | Save data | Persistent data on entities, players, items; files in `data_dir()` written off the tick | [`examples/shop-menu`](../examples/shop-menu) (player data), [Items](plugins-items.md) |
 | Periodic task | `scheduler::every(owner, delay, period, ..)` on the owner of what it touches; `Owner::Global` for messages | [Scheduler](plugins-scheduler.md) |
 | Edit many blocks | Boxes of blocks, chunk captures | [`examples/world-edit`](../examples/world-edit), [Worlds](plugins-worlds.md) |
+| New blocks and items | `load.block(name, like)`, `load.item(name, like).places(block)` in `load`, always in the same order; drops and tool tags in the plugin's data pack; players need a mod with the same blocks (native only) | [`examples/blocks`](../examples/blocks), [Adding blocks and items](plugins-worlds.md#adding-blocks-and-items) |
 | NPC with AI | `Goal`, `navigate`, `set_target` | [`examples/npc`](../examples/npc), [AI](plugins-worlds.md#ai) |
 | Packets, plugin channels | `network::listen` (runs on network threads, no plugin state: share with `Arc`), client views | [`examples/packets`](../examples/packets), [Packets](plugins-packets.md) |
 | Anti-cheat check | Concurrent plugin, `OwnerLocal`, the server's movement state | [`examples/anticheat`](../examples/anticheat) |

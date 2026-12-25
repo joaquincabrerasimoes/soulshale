@@ -47,6 +47,7 @@ of Paper's API:
 | `World.generateTree`, `locateNearestBiome` | `Feature` with `ctx.world(w).place_feature`, `locate_biome` |
 | `MapRenderer`, `MapCanvas` | `raw::maps::set_plugin_drawn`, `PlayerView::map` with `MapCanvas` |
 | `RegistryEntryAddEvent` | `load.modify_registry` |
+| New blocks and items (not in Paper; Fabric's and NeoForge's registries) | `load.block`, `load.item` ([Adding blocks and items](plugins-worlds.md#adding-blocks-and-items)) |
 | `Jukebox`, `JukeboxSong`, custom music discs | A data pack `jukebox_song` in the plugin package, the item's `minecraft:jukebox_playable` component, the sound in a resource pack ([Custom music discs](plugins-items.md#custom-music-discs)) |
 | `StructureManager`, `Structure.place`, `fill` | `raw::structures` ([Structure templates](plugins-worlds.md#structure-templates)) |
 | `Player.displayName`, `playerListName` | `Player::display_name`, `set_display_name`, `list_name`, `set_list_name` ([Names](plugins-items.md#names-message-of-the-day-and-server-version)) |

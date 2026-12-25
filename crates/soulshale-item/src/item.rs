@@ -4,7 +4,7 @@
 use soulshale_data::names;
 pub use soulshale_protocol::item::{ComponentPatch, ItemStack};
 
-use soulshale_data::block::{BLOCK_COUNT, BlockState};
+use soulshale_data::block::BlockState;
 use soulshale_data::item::{BlockSet, ItemId, TOOLS, ToolInfo};
 use soulshale_protocol::codec::Reader;
 use soulshale_protocol::components::{STACK_SIZES, ids};
@@ -586,7 +586,7 @@ enum ToolRef<'a> {
 impl ToolTable {
     /// Resolves every tool rule; `tag` returns the block ids of a block tag.
     pub fn new(tag: &dyn Fn(&str) -> Vec<u16>) -> ToolTable {
-        let words = BLOCK_COUNT.div_ceil(64);
+        let words = soulshale_data::content::block_count().div_ceil(64);
         let tools = TOOLS
             .iter()
             .map(|tool| {

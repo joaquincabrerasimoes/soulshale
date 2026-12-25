@@ -16,6 +16,7 @@ use crate::codec::Reader;
 use crate::components::ids;
 use crate::components_nbt as conv;
 use crate::item::InstalledRegistries;
+use soulshale_data::item::ItemId;
 
 /// Sorted `(type id, wire value)` of one item.
 type Defaults = Box<[(u16, Box<[u8]>)]>;
@@ -74,15 +75,22 @@ fn item_lines() -> &'static HashMap<&'static str, &'static str> {
 
 /// Converts the default components of `item`.
 fn compute(item: u16) -> Defaults {
+    // An added item has the components of the item it is like, under its own name.
+    let template = soulshale_data::content::item_template(ItemId(item));
     let Some(line) = soulshale_data::registry::ITEM
-        .name(item)
+        .name(template.map_or(item, |t| t.0))
         .and_then(|name| item_lines().get(name))
     else {
         return Defaults::default();
     };
-    let Ok(json) = serde_json::from_str::<serde_json::Value>(line) else {
+    let Ok(mut json) = serde_json::from_str::<serde_json::Value>(line) else {
         return Defaults::default();
     };
+    if template.is_some()
+        && let Some(components) = json.get_mut("components").and_then(|c| c.as_object_mut())
+    {
+        rename_components(components, ItemId(item));
+    }
     let Some(components) = json.get("components").and_then(|c| c.as_object()) else {
         return Defaults::default();
     };
@@ -99,6 +107,24 @@ fn compute(item: u16) -> Defaults {
     out.into_boxed_slice()
 }
 
+/// Gives default components copied from another item the name, model and stack size of `item`.
+fn rename_components(components: &mut serde_json::Map<String, serde_json::Value>, item: ItemId) {
+    let info = item.info();
+    let kind = if item.block().is_some() {
+        "block"
+    } else {
+        "item"
+    };
+    let key = info.name.replace([':', '/'], ".");
+    let translate = serde_json::json!({ "translate": format!("{kind}.{key}") });
+    components.insert("minecraft:item_name".to_owned(), translate);
+    components.insert("minecraft:item_model".to_owned(), info.name.into());
+    components.insert(
+        "minecraft:max_stack_size".to_owned(),
+        info.max_stack_size.into(),
+    );
+}
+
 /// The defaults of `item`, kept once the registries are installed.
 fn defaults(item: u16) -> Cow<'static, [(u16, Box<[u8]>)]> {
     static CACHE: OnceLock<Box<[OnceLock<Defaults>]>> = OnceLock::new();
@@ -106,7 +132,7 @@ fn defaults(item: u16) -> Cow<'static, [(u16, Box<[u8]>)]> {
         return Cow::Owned(compute(item).into_vec());
     }
     let cache = CACHE.get_or_init(|| {
-        (0..soulshale_data::item::ITEMS.len())
+        (0..soulshale_data::content::item_count())
             .map(|_| OnceLock::new())
             .collect()
     });

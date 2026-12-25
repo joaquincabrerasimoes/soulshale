@@ -338,6 +338,16 @@ impl DataHost for HostCall<'_> {
         self.inner.add_registry_modifier(self.plugin, spec)
     }
 
+    fn register_block(&self, spec: &BlockRegistration) -> Result<AddedBlock> {
+        self.inner
+            .add_content(self.plugin, |content| content.register_block(spec))
+    }
+
+    fn register_item(&self, spec: &ItemRegistration) -> Result<u32> {
+        self.inner
+            .add_content(self.plugin, |content| content.register_item(spec))
+    }
+
     fn defer_data_pack(&self, name: &str) -> Result<()> {
         self.inner.defer_data_pack(self.plugin, name)
     }

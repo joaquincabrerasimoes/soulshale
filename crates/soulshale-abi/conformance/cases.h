@@ -481,6 +481,8 @@ static void conf_fill_BiomeSearch(ConfCall *c, SoulBiomeSearch *r);
 static void conf_fill_BlockActionSpec(ConfCall *c, SoulBlockActionSpec *r);
 static void conf_fill_BlockBox(ConfCall *c, SoulBlockBox *r);
 static void conf_fill_BlockChange(ConfCall *c, SoulBlockChange *r);
+static void conf_fill_BlockProperty(ConfCall *c, SoulBlockProperty *r);
+static void conf_fill_BlockRegistration(ConfCall *c, SoulBlockRegistration *r);
 static void conf_fill_BlockStateFacts(ConfCall *c, SoulBlockStateFacts *r);
 static void conf_fill_BlockUpdate(ConfCall *c, SoulBlockUpdate *r);
 static void conf_fill_BorderInfo(ConfCall *c, SoulBorderInfo *r);
@@ -520,6 +522,7 @@ static void conf_fill_Holder(ConfCall *c, SoulHolder *r);
 static void conf_fill_HostedLock(ConfCall *c, SoulHostedLock *r);
 static void conf_fill_HostedPlugin(ConfCall *c, SoulHostedPlugin *r);
 static void conf_fill_HttpSpec(ConfCall *c, SoulHttpSpec *r);
+static void conf_fill_ItemRegistration(ConfCall *c, SoulItemRegistration *r);
 static void conf_fill_LevelEventSpec(ConfCall *c, SoulLevelEventSpec *r);
 static void conf_fill_Location(ConfCall *c, SoulLocation *r);
 static void conf_fill_LookSpec(ConfCall *c, SoulLookSpec *r);
@@ -706,6 +709,27 @@ static void conf_fill_BlockChange(ConfCall *c, SoulBlockChange *r) {
     memset(r, 0, sizeof *r);
     r->pos = conf_pos(c);
     r->state = conf_state(c);
+}
+static void conf_fill_BlockProperty(ConfCall *c, SoulBlockProperty *r) {
+    memset(r, 0, sizeof *r);
+    r->name = conf_str(c);
+    { SoulStr *e1 = (SoulStr *)conf_alloc(c, 1 * sizeof *e1);
+    e1[0] = conf_str(c);
+    r->values.ptr = e1; r->values.len = conf_count(c, 1); }
+    r->default_value = conf_str(c);
+}
+static void conf_fill_BlockRegistration(ConfCall *c, SoulBlockRegistration *r) {
+    memset(r, 0, sizeof *r);
+    r->size = (uint32_t)sizeof *r;
+    r->fields = (uint32_t)conf_uint(c, sizeof(uint32_t));
+    r->name = conf_str(c);
+    r->like = conf_str(c);
+    { SoulBlockProperty *e4 = (SoulBlockProperty *)conf_alloc(c, 1 * sizeof *e4);
+    conf_fill_BlockProperty(c, &e4[0]);
+    r->properties.ptr = e4; r->properties.len = conf_count(c, 1); }
+    r->hardness = (float)conf_float(c);
+    r->blast_resistance = (float)conf_float(c);
+    r->light_emission = (uint32_t)conf_uint(c, sizeof(uint32_t));
 }
 static void conf_fill_BlockStateFacts(ConfCall *c, SoulBlockStateFacts *r) {
     memset(r, 0, sizeof *r);
@@ -1092,6 +1116,14 @@ static void conf_fill_HttpSpec(ConfCall *c, SoulHttpSpec *r) {
     r->run = conf_cb_HttpFn;
     r->drop = conf_drop;
     r->user = conf_user(c);
+}
+static void conf_fill_ItemRegistration(ConfCall *c, SoulItemRegistration *r) {
+    memset(r, 0, sizeof *r);
+    r->size = (uint32_t)sizeof *r;
+    r->max_stack_size = (uint32_t)conf_uint(c, sizeof(uint32_t));
+    r->name = conf_str(c);
+    r->like = conf_str(c);
+    r->block = conf_str(c);
 }
 static void conf_fill_LevelEventSpec(ConfCall *c, SoulLevelEventSpec *r) {
     memset(r, 0, sizeof *r);
@@ -1914,6 +1946,30 @@ static SoulStatus conf_call_Data_set_attribute_max(ConfCall *c, const void *tabl
     double a2;
     a2 = (double)conf_float(c);
     return conf_done(c, t->set_attribute_max(c->plugin, a1, a2));
+}
+
+static SoulStatus conf_call_Data_register_block(ConfCall *c, const void *table) {
+    const SoulData *t = (const SoulData *)table;
+    const SoulBlockRegistration *a1;
+    { SoulBlockRegistration *p1 = (SoulBlockRegistration *)conf_alloc(c, sizeof *p1);
+    conf_fill_BlockRegistration(c, &(*p1));
+    a1 = p1; }
+    struct { SoulAddedBlock v; uint8_t canary[CONF_CANARY]; } o;
+    SoulAddedBlock *out = &o.v;
+    conf_out(c, out, sizeof o.v, o.canary, CONF_OUT_SIZED);
+    return conf_done(c, t->register_block(c->plugin, a1, out));
+}
+
+static SoulStatus conf_call_Data_register_item(ConfCall *c, const void *table) {
+    const SoulData *t = (const SoulData *)table;
+    const SoulItemRegistration *a1;
+    { SoulItemRegistration *p1 = (SoulItemRegistration *)conf_alloc(c, sizeof *p1);
+    conf_fill_ItemRegistration(c, &(*p1));
+    a1 = p1; }
+    struct { uint32_t v; uint8_t canary[CONF_CANARY]; } o;
+    uint32_t *out = &o.v;
+    conf_out(c, out, sizeof o.v, o.canary, CONF_OUT_VALUE);
+    return conf_done(c, t->register_item(c->plugin, a1, out));
 }
 
 static SoulStatus conf_call_Events_subscribe(ConfCall *c, const void *table) {
@@ -9360,6 +9416,8 @@ static const ConfFunction conf_functions[] = {
     {1, "block_state_facts", offsetof(SoulData, block_state_facts), CONF_TIER_CORE, CONF_OWNER_GLOBAL, 0, conf_call_Data_block_state_facts},
     {1, "upgrade_chunk", offsetof(SoulData, upgrade_chunk), CONF_TIER_CORE, CONF_OWNER_GLOBAL, CONF_F_STR_IN | CONF_F_BYTES_OUT, conf_call_Data_upgrade_chunk},
     {1, "set_attribute_max", offsetof(SoulData, set_attribute_max), CONF_TIER_CORE, CONF_OWNER_GLOBAL, 0, conf_call_Data_set_attribute_max},
+    {1, "register_block", offsetof(SoulData, register_block), CONF_TIER_CORE, CONF_OWNER_HOST, 0, conf_call_Data_register_block},
+    {1, "register_item", offsetof(SoulData, register_item), CONF_TIER_CORE, CONF_OWNER_HOST, 0, conf_call_Data_register_item},
     {2, "subscribe", offsetof(SoulEvents, subscribe), CONF_TIER_CORE, CONF_OWNER_HOST, 0, conf_call_Events_subscribe},
     {2, "unsubscribe", offsetof(SoulEvents, unsubscribe), CONF_TIER_CORE, CONF_OWNER_HOST, 0, conf_call_Events_unsubscribe},
     {2, "kind_of", offsetof(SoulEvents, kind_of), CONF_TIER_CORE, CONF_OWNER_HOST, CONF_F_STR_IN, conf_call_Events_kind_of},

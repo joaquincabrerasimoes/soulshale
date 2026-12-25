@@ -290,7 +290,7 @@ impl ItemStack {
         let item = r.varint()?;
         let item = u16::try_from(item)
             .ok()
-            .filter(|&i| i != 0 && usize::from(i) < soulshale_data::item::ITEMS.len())
+            .filter(|&i| i != 0 && usize::from(i) < soulshale_data::content::item_count())
             .ok_or(Error::Invalid("item id"))?;
         let added = r.len_prefix("added components", MAX_COMPONENTS, 2)?;
         let removed = r.len_prefix("removed components", MAX_COMPONENTS, 1)?;

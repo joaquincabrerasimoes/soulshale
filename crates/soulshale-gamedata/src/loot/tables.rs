@@ -8,8 +8,7 @@ use super::{
 use crate::registry_errors::ElementError;
 use serde_json::Value;
 use soulshale_base::hash::FxHashMap;
-use soulshale_data::block::{BLOCKS, BlockState};
-use soulshale_data::item::ITEMS;
+use soulshale_data::block::BlockState;
 use soulshale_data::names;
 use soulshale_protocol::item::ItemStack;
 use std::collections::{BTreeMap, HashMap};
@@ -137,7 +136,7 @@ impl LootTables {
     #[inline]
     pub fn empty() -> LootTables {
         LootTables {
-            by_block: vec![u32::MAX; BLOCKS.len()].into_boxed_slice(),
+            by_block: vec![u32::MAX; soulshale_data::content::block_count()].into_boxed_slice(),
             ..LootTables::default()
         }
     }
@@ -1017,7 +1016,7 @@ pub(super) fn smelted(item: u16) -> Option<u16> {
         (names::item::SALMON, names::item::COOKED_SALMON),
         (names::item::POTATO, names::item::BAKED_POTATO),
     ];
-    let name = ITEMS.get(usize::from(item))?.name;
+    let name = soulshale_data::registry::ITEM.name(item)?;
     let cooked = PAIRS.iter().find(|(raw, _)| *raw == name)?.1;
     soulshale_data::registry::ITEM.id(cooked)
 }
@@ -1040,8 +1039,7 @@ fn warn_missing(parsed_tables: &[Table], by_name: &HashMap<Box<str>, u32>) {
 
 /// The loot table of each block (`u32::MAX`: none) by its name.
 fn blocks_by_name(by_name: &HashMap<Box<str>, u32>) -> Box<[u32]> {
-    BLOCKS
-        .iter()
+    soulshale_data::content::blocks()
         .map(|info| {
             let (ns, path) = info
                 .name

@@ -55,19 +55,37 @@ impl Registry {
                 joined_cmp(self.entries[usize::from(i)].as_bytes(), namespace, path)
             })
         }
-        .ok()?;
-        Some(self.sorted[i])
+        .ok();
+        match i {
+            Some(i) => Some(self.sorted[i]),
+            None => crate::content::added_id(self.name, &qualify(name)),
+        }
     }
 
     /// Name of the entry with protocol id `id`.
     #[inline]
     pub fn name(&self, id: u16) -> Option<&'static str> {
-        self.entries.get(usize::from(id)).copied()
+        match self.entries.get(usize::from(id)) {
+            Some(&name) => Some(name),
+            None => crate::content::added_name(self.name, id),
+        }
     }
 
-    #[inline]
+    /// Entry names in id order, with those added at startup ([`crate::content`]).
+    pub fn names(&self) -> impl Iterator<Item = &'static str> + use<> {
+        let vanilla = self.entries.len();
+        let added = vanilla..vanilla + crate::content::added_len(self.name);
+        let registry = self.name;
+        self.entries.iter().copied().chain(
+            added.filter_map(move |id| {
+                crate::content::added_name(registry, u16::try_from(id).ok()?)
+            }),
+        )
+    }
+
+    /// Number of entries, with those added at startup ([`crate::content`]).
     pub fn len(&self) -> usize {
-        self.entries.len()
+        self.entries.len() + crate::content::added_len(self.name)
     }
 
     #[inline]

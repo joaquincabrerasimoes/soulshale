@@ -2002,6 +2002,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "soulshale-example-blocks"
+version = "0.1.0-beta.39"
+dependencies = [
+ "soulshale-plugin",
+]
+
+[[package]]
 name = "soulshale-example-commands"
 version = "0.1.0-beta.39"
 dependencies = [

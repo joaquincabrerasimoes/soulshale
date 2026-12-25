@@ -144,8 +144,8 @@ const NONE: u8 = u8::MAX;
 fn by_state() -> &'static [u8] {
     static TABLE: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
     TABLE.get_or_init(|| {
-        let mut table = vec![NONE; soulshale_data::block::STATE_COUNT];
-        for info in &soulshale_data::block::BLOCKS {
+        let mut table = vec![NONE; soulshale_data::content::state_count()];
+        for info in soulshale_data::content::blocks() {
             let name = info.name.strip_prefix("minecraft:").unwrap_or(info.name);
             let ty = match name {
                 "blast_furnace" => PoiType::Armorer,

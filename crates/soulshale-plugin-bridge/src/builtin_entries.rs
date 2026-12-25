@@ -4,7 +4,7 @@
 //! in its code instead of in data packs.
 
 use serde_json::{Value, json};
-use soulshale_data::block::{BlockId, BlockState, INSTRUMENTS, STATE_COUNT};
+use soulshale_data::block::{BlockId, BlockState, INSTRUMENTS};
 use soulshale_data::item::ItemId;
 use soulshale_data::names;
 use soulshale_data::registry::{DATA_COMPONENT_TYPE, GAME_EVENT};
@@ -133,7 +133,7 @@ fn attribute(name: &str, limits: &AttributeLimits) -> Option<Value> {
 /// `PoiType`: the block states of the type (`matchingStates`), `maxTickets` and `validRange`.
 fn poi_type(name: &str) -> Option<Value> {
     let ty = PoiType::by_name(name)?;
-    let states: Vec<String> = (0..STATE_COUNT)
+    let states: Vec<String> = (0..soulshale_data::content::state_count())
         .filter_map(|i| u16::try_from(i).ok().map(BlockState))
         .filter(|&s| PoiType::of_state(s) == Some(ty))
         .map(super::state_text)

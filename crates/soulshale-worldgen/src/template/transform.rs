@@ -14,7 +14,7 @@ use std::sync::OnceLock;
 
 use soulshale_base::random::RandomSource;
 use soulshale_base::{BlockPos, Direction, Vec3};
-use soulshale_data::block::{Axis, BLOCK_COUNT, BlockId, BlockState};
+use soulshale_data::block::{Axis, BlockId, BlockState};
 
 use soulshale_block::{direction_property, wall_side_property, wire_side_property};
 
@@ -303,7 +303,7 @@ enum StateKind {
 fn kinds() -> &'static [StateKind] {
     static KINDS: OnceLock<Vec<StateKind>> = OnceLock::new();
     KINDS.get_or_init(|| {
-        (0..BLOCK_COUNT)
+        (0..soulshale_data::content::block_count())
             .map(|id| kind_of(BlockId(id as u16)))
             .collect()
     })
@@ -347,7 +347,12 @@ fn kind_of(block: BlockId) -> StateKind {
 }
 
 fn kind(state: BlockState) -> StateKind {
-    kinds()[usize::from(state.block().0)]
+    // A plugin's `load` may ask before the blocks it adds are installed: the table lacks those.
+    let block = state.block();
+    kinds()
+        .get(usize::from(block.0))
+        .copied()
+        .unwrap_or_else(|| kind_of(block))
 }
 
 fn rotate_facing(state: BlockState, rotation: Rotation) -> BlockState {

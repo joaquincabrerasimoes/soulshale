@@ -596,7 +596,7 @@ impl soulshale_command::Source for CommandSource {
         match self.global().world.registries.get(registry) {
             Some(entries) => entries.clone(),
             None => soulshale_data::registry::Registry::by_name(registry)
-                .map(|r| r.entries.iter().map(|e| (*e).to_owned()).collect())
+                .map(|r| r.names().map(str::to_owned).collect())
                 .unwrap_or_default(),
         }
     }

@@ -15,8 +15,35 @@ use soulshale_protocol::packets::play::clientbound::{
 use soulshale_protocol::text::Component;
 use soulshale_protocol::types::Identifier;
 
-use super::{LevelView, PluginWorld, ReadWorld, Services};
+use super::{LevelView, PluginParts, PluginWorld, ReadWorld, Services};
+use soulshale_data::names;
 use soulshale_data::registry::qualify;
+use std::sync::Arc;
+
+/// Paper's `PlayerAdvancementCriterionGrantEvent` for a player's advancements: asks the
+/// plugins (`PLAYER_ADVANCEMENT_CRITERION`) before a criterion is granted, when one listens.
+pub fn grant_gate(plugin: &PluginParts, player: u128) -> soulshale_game::advancements::GrantGate {
+    let host = plugin.plugins.clone();
+    soulshale_game::advancements::GrantGate(Arc::new(move |events, advancement, criterion| {
+        let kind = soulshale_abi::events::event::PLAYER_ADVANCEMENT_CRITERION;
+        if !host.wants(kind) {
+            return true;
+        }
+        if let Some(events) = events {
+            return events.criterion_grant(player, advancement, criterion);
+        }
+        let mut event = soulshale_plugin_host::GameEvent {
+            kind,
+            entity: player,
+            entity_type: names::entity_type::PLAYER,
+            key: advancement,
+            text: criterion,
+            ..soulshale_plugin_host::GameEvent::default()
+        };
+        host.game_event(None, &mut event);
+        !event.cancelled
+    }))
+}
 
 /// The advancement of a sandboxed plugin with its reward marked: its function runs with that
 /// plugin's limits. `None` without rewards, or when it does not parse.

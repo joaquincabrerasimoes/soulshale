@@ -5,7 +5,7 @@ use soulshale_base::math::{ceil, ceil_f, floor, length, lerp, sin, square};
 use soulshale_base::random::RandomSource;
 use soulshale_base::{BlockPos, Direction};
 use soulshale_chunk::HeightmapKind;
-use soulshale_data::block::{BLOCK_COUNT, BlockId, BlockState};
+use soulshale_data::block::{BlockId, BlockState};
 
 use super::rule_test::BlockReplacement;
 use crate::Error;
@@ -38,7 +38,7 @@ impl OreConfig {
     /// `AbstractOreFeature.makeCodec`.
     #[allow(
         clippy::cast_possible_truncation,
-        reason = "block ids are below BLOCK_COUNT, which fits u16"
+        reason = "block ids are below the block count, which fits u16"
     )]
     fn parse(json: &Value, parser: &FeatureParser<'_>) -> Result<Self, Error> {
         let size = int_field(json, "size")?;
@@ -63,7 +63,7 @@ impl OreConfig {
             .map(|y| {
                 (targets.len() <= 8)
                     .then(|| {
-                        (0..BLOCK_COUNT)
+                        (0..soulshale_data::content::block_count())
                             .map(|block| {
                                 let block = BlockId(block as u16);
                                 targets.iter().enumerate().try_fold(0, |mask, (i, target)| {

@@ -36,6 +36,10 @@ typedef struct SoulHostRoot SoulHostRoot;
 typedef struct SoulPluginEntry SoulPluginEntry;
 typedef struct SoulServiceInfo SoulServiceInfo;
 typedef struct SoulRegistryModifierSpec SoulRegistryModifierSpec;
+typedef struct SoulBlockProperty SoulBlockProperty;
+typedef struct SoulBlockRegistration SoulBlockRegistration;
+typedef struct SoulAddedBlock SoulAddedBlock;
+typedef struct SoulItemRegistration SoulItemRegistration;
 typedef struct SoulEntityTypeInfo SoulEntityTypeInfo;
 typedef struct SoulAttributeInfo SoulAttributeInfo;
 typedef struct SoulBlockTypeInfo SoulBlockTypeInfo;
@@ -512,6 +516,9 @@ typedef struct SoulItems_BlockChange { const SoulBlockChange *ptr; size_t len; }
 
 /** An array the caller passes. */
 typedef struct SoulItems_BlockPos { const SoulBlockPos *ptr; size_t len; } SoulItems_BlockPos;
+
+/** An array the caller passes. */
+typedef struct SoulItems_BlockProperty { const SoulBlockProperty *ptr; size_t len; } SoulItems_BlockProperty;
 
 /** An array the caller passes. */
 typedef struct SoulItems_BlockState { const SoulBlockState *ptr; size_t len; } SoulItems_BlockState;
@@ -1779,6 +1786,125 @@ struct SoulRegistryModifierSpec {
      * Passed to `run` and `drop`.
      */
     void *user;
+};
+
+/**
+ * Since 1.14. A property of a `BlockRegistration`. One with the name and the values (in
+ * their order) of a Vanilla property is that property for the game's code too, which
+ * turns a `facing` with a structure, for example.
+ */
+struct SoulBlockProperty {
+    /**
+     * Its name (`lit`): `a-z`, `0-9` and `_`.
+     */
+    SoulStr name;
+    /**
+     * Its values in their order (Vanilla's booleans: `true`, `false`), spelled like the
+     * name, at least one and none twice.
+     */
+    SoulItems_Str values;
+    /**
+     * The value of the block's default state.
+     */
+    SoulStr default_value;
+};
+
+/**
+ * Since 1.14. A block a plugin adds (`register_block`).
+ */
+struct SoulBlockRegistration {
+    /**
+     * Size of this record in bytes.
+     */
+    uint32_t size;
+    /**
+     * The fields that are set, from `block_field`.
+     */
+    uint32_t fields;
+    /**
+     * Its name with its namespace (`myplugin:tin_block`).
+     */
+    SoulStr name;
+    /**
+     * The Vanilla block it is like, or one state of it (`minecraft:furnace[lit=true]`):
+     * every state of the new block has the shapes, sounds, light, map colour, piston
+     * reaction and tool rule of that state. What does not come along: its properties
+     * (name those the block has too), its block entity, and what it does by itself, such
+     * as a lamp that redstone switches.
+     */
+    SoulStr like;
+    /**
+     * Its properties, in any order.
+     */
+    SoulItems_BlockProperty properties;
+    /**
+     * Destroy time (`-1` for an unbreakable block).
+     */
+    float hardness;
+    /**
+     * Explosion resistance.
+     */
+    float blast_resistance;
+    /**
+     * Light every state emits, 0 to 15.
+     */
+    uint32_t light_emission;
+};
+
+/**
+ * Since 1.14. The ids of an added block (`register_block`). They are final.
+ */
+struct SoulAddedBlock {
+    /**
+     * Size of this record in bytes.
+     */
+    uint32_t size;
+    /**
+     * Its id in the `minecraft:block` registry.
+     */
+    uint32_t id;
+    /**
+     * Its first state: a block's states have consecutive ids. They count through the
+     * properties sorted by name, the last one fastest, each through its values in order.
+     */
+    SoulBlockState first_state;
+    /**
+     * The number of its states.
+     */
+    uint32_t state_count;
+    /**
+     * Its default state.
+     */
+    SoulBlockState default_state;
+};
+
+/**
+ * Since 1.14. An item a plugin adds (`register_item`).
+ */
+struct SoulItemRegistration {
+    /**
+     * Size of this record in bytes.
+     */
+    uint32_t size;
+    /**
+     * The largest stack, up to `registration_limits::MAX_STACK_SIZE`; 0 for that of
+     * `like`.
+     */
+    uint32_t max_stack_size;
+    /**
+     * Its name with its namespace (`myplugin:tin_ingot`).
+     */
+    SoulStr name;
+    /**
+     * The Vanilla item whose default components it has, except for its name, model and
+     * stack size.
+     */
+    SoulStr like;
+    /**
+     * The block it places: an added one or Vanilla's; empty for none. The first item of
+     * an added block is what the block gives when it is picked.
+     */
+    SoulStr block;
 };
 
 /**
@@ -14477,7 +14603,7 @@ struct SoulLifecycle {
 /* Tier: core. */
 #define SOUL_DATA_NAME "soulshale.data"
 #define SOUL_DATA_MAJOR 1
-#define SOUL_DATA_MINOR 13
+#define SOUL_DATA_MINOR 14
 struct SoulData {
     uint32_t size;
     uint16_t major;
@@ -14721,6 +14847,34 @@ struct SoulData {
      * lowest value, which never changes. Any thread; also in `load`.
      */
     SoulStatus (*set_attribute_max)(SoulPluginId plugin, SoulKey attribute, double max);
+    /**
+     * Since 1.14. Adds a block to the game; in `load` only. The ids in the result are final:
+     * added blocks get those after Vanilla's in the order of their registration, plugin after
+     * plugin in load order. The block itself exists once every plugin is loaded: until then
+     * other functions (`parse_state`, `block_type`) do not know it. Drops, tags and recipes
+     * come from data packs, such as the plugin's own.
+     *
+     * A registration is never taken back, also when the plugin's `load` fails later or the
+     * plugin is turned off: worlds would lose the blocks. The blocks and items belong to the
+     * process: every server in it has those of the first one that started. A plugin that
+     * registers exactly the same again (a development reload, a later server) gets the ids it
+     * had.
+     *
+     * A world keeps the names of its block ids and opens only when they still fit: new blocks
+     * go after the ones before them, and none may be removed or change its properties.
+     *
+     * `status::INVALID_ARGUMENT`: a name, property or number that is not valid, a name that
+     * is taken, or an unknown `like`. `status::LIMIT`: more than `registration_limits`
+     * allow, or no ids are left. `status::WRONG_PHASE`: not in `load`, or the blocks of the
+     * process are fixed already. The message says what is wrong.
+     */
+    SoulStatus (*register_block)(SoulPluginId plugin, const SoulBlockRegistration *spec, SoulAddedBlock *out);
+    /**
+     * Since 1.14. Adds an item to the game, with the rules and errors of `register_block`,
+     * and answers its id in the `minecraft:item` registry. Its block has to be registered
+     * before it.
+     */
+    SoulStatus (*register_item)(SoulPluginId plugin, const SoulItemRegistration *spec, uint32_t *out);
 };
 
 /**
@@ -19647,6 +19801,21 @@ struct SoulInterop {
  * Limits of `upgrade_chunk`. Since 1.11.
  */
 #define SOUL_UPGRADE_CHUNK_LIMITS_MAX_NBT 4194304u
+
+/**
+ * Which optional fields of a `BlockRegistration` are set; the block has the value of
+ * `like` for the others. Since 1.14.
+ */
+#define SOUL_BLOCK_FIELD_HARDNESS 1u
+#define SOUL_BLOCK_FIELD_BLAST_RESISTANCE 2u
+#define SOUL_BLOCK_FIELD_LIGHT_EMISSION 4u
+
+/**
+ * Limits of `register_block` and `register_item`. Since 1.14.
+ */
+#define SOUL_REGISTRATION_LIMITS_MAX_NAME 256u
+#define SOUL_REGISTRATION_LIMITS_MAX_PROPERTIES 32u
+#define SOUL_REGISTRATION_LIMITS_MAX_STACK_SIZE 99u
 
 /**
  * Flags of `EntityTypeInfo`. Since 1.3.

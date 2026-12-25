@@ -50,7 +50,7 @@ use crate::compression::{Compression, index_len, zstd_compress, zstd_decompress}
 use crate::own_codec::OwnCodec;
 use crate::region::{RecordRead, RegionFile};
 use crate::service::OpenFile;
-use crate::upgrade::{Upgrades, id_table_path, id_table_text};
+use crate::upgrade::{Upgrades, extends, has_added_content, id_table_path, id_table_text};
 use crate::{AnvilCodec, OldChunks, files};
 
 mod light;
@@ -594,10 +594,36 @@ pub fn stamp_current(level_dir: &Path) -> io::Result<Option<i32>> {
 }
 
 /// `soulshale/ids-<data version>.txt.zst`: the names of the ids the records use, in id order.
+///
+/// Blocks added at startup ([`soulshale_data::content`]) can differ from those the world was
+/// saved with. More of them after the known ones only make the table longer; an id that would
+/// name something else now is an error, as the world's blocks would turn into others.
 fn write_id_table(level_dir: &Path) -> io::Result<()> {
     let path = id_table_path(level_dir, DATA_VERSION);
     if path.exists() {
-        return Ok(());
+        let old = files::read_limited(&path, files::MAX_FILE)
+            .and_then(|bytes| crate::compression::zstd_decompress(&bytes))
+            .and_then(|text| String::from_utf8(text).map_err(|_| io::ErrorKind::InvalidData.into()))
+            .map_err(|e| io::Error::new(e.kind(), format!("{}: {e}", path.display())))?;
+        let added = soulshale_data::content::block_count() > soulshale_data::block::BLOCK_COUNT;
+        if !added && !has_added_content(&old) {
+            return Ok(());
+        }
+        let new = id_table_text();
+        if old == new {
+            return Ok(());
+        }
+        if !extends(&old, &new) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!(
+                    "{}: the world was saved with other added blocks (a plugin or mod that adds \
+                     blocks was removed, changed or loads in another order); opening it would \
+                     turn blocks into others",
+                    level_dir.display()
+                ),
+            ));
+        }
     }
     files::write_atomic(
         &path,

@@ -2,6 +2,7 @@
 //! with the `Item.getName` overrides (potions, tipped arrows, shields, player heads,
 //! lodestone compasses), shared by commands, menus and death messages.
 
+use soulshale_data::ident::split_identifier;
 use soulshale_data::item::{ItemId, Rarity, ids as items};
 use soulshale_data::names;
 use soulshale_data::registry::{BLOCK, ITEM, POTION};
@@ -32,33 +33,36 @@ pub const DYE_COLORS: [&str; 16] = [
     "black",
 ];
 
-/// `Item.descriptionId`: `block.minecraft.<path>` for items named after their block,
-/// else `item.minecraft.<path>`.
+/// `Item.descriptionId`: `block.<namespace>.<path>` for items named after their block,
+/// else `item.<namespace>.<path>`.
 pub fn description_id(item: u16) -> String {
     let info = ItemId(item).info();
-    let path = info.name.rsplit(':').next().unwrap_or("");
     let block_named = (info.block != u16::MAX && BLOCK.name(info.block) == Some(info.name))
         && !matches!(
             info.name,
             names::block::RESIN_CLUMP | names::block::NETHER_WART
         )
         || info.name == names::block::AIR;
-    if block_named {
-        format!("block.minecraft.{path}")
-    } else {
-        format!("item.minecraft.{path}")
-    }
+    translation_key(if block_named { "block" } else { "item" }, info.name)
 }
 
-/// `Block.getDescriptionId`: `block.minecraft.<path>`; the wall variants of torches, signs, heads
-/// and banners are named like the standing block (`Blocks.wallVariant`), coral fans are not.
+/// The key under which language files name a `kind` (`block`, `item`) of entry: blocks and items
+/// added at startup keep their own namespace, and folders in the path become dots.
+fn translation_key(kind: &str, name: &str) -> String {
+    let (namespace, path) = split_identifier(name);
+    format!("{kind}.{namespace}.{}", path.replace('/', "."))
+}
+
+/// `Block.getDescriptionId`: `block.<namespace>.<path>`; Vanilla's wall variants of torches,
+/// signs, heads and banners are named like the standing block (`Blocks.wallVariant`), coral fans
+/// are not.
 pub fn block_description_id(block: soulshale_data::block::BlockId) -> String {
     let name = block.name();
-    let path = name.rsplit(':').next().unwrap_or(name);
-    if path.contains("coral") {
-        format!("block.minecraft.{path}")
+    let added = usize::from(block.0) >= soulshale_data::block::BLOCK_COUNT;
+    if added || name.contains("coral") {
+        translation_key("block", name)
     } else {
-        format!("block.minecraft.{}", path.replacen("wall_", "", 1))
+        translation_key("block", &name.replacen("wall_", "", 1))
     }
 }
 

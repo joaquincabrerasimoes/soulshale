@@ -35,6 +35,9 @@ pub struct Settings {
     /// The data-driven registries plugins may change in `load` (`data.modify_registry`), e.g.
     /// `minecraft:worldgen/biome`; empty refuses every change.
     pub data_registries: Vec<String>,
+    /// Takes the blocks and items plugins add in `load` (`data.register_block`); `None` refuses
+    /// them.
+    pub content: Option<crate::ContentRegistryRef>,
     /// What the server is (`data.game`).
     pub game: Game,
     /// The built-in event kinds the server fires (`events.fired_kinds`); `None` for every

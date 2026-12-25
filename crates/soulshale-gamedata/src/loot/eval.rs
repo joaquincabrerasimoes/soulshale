@@ -6,7 +6,6 @@ use super::{
     any_enchantment, block_matches, entry_weight,
 };
 use soulshale_base::Vec3;
-use soulshale_data::item::ITEMS;
 use soulshale_data::names;
 use soulshale_protocol::item::ItemStack;
 
@@ -191,7 +190,7 @@ impl<'t> Eval<'t, '_> {
     fn items_of(&self, items: &ItemSet) -> Vec<u16> {
         match items {
             ItemSet::Items(ids) => ids.to_vec(),
-            ItemSet::Tag(tag) => (0..ITEMS.len())
+            ItemSet::Tag(tag) => (0..soulshale_data::content::item_count())
                 .filter_map(|i| u16::try_from(i).ok())
                 .filter(|&i| (self.ctx.item_in_tag)(i, tag))
                 .collect(),

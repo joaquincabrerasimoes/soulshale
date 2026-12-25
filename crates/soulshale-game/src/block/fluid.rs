@@ -14,7 +14,7 @@ use soulshale_base::hash::FxHashMap;
 use soulshale_base::{BlockPos, Direction};
 use soulshale_block::{PosExt, StateExt};
 use soulshale_block::{is_full_block, merged_face_occludes};
-use soulshale_data::block::{BLOCK_COUNT, BLOCKS, BlockId, BlockKind, BlockState, PROPERTIES, ids};
+use soulshale_data::block::{BlockId, BlockKind, BlockState, ids};
 use soulshale_data::fluid::{FLUID_STATES, FluidState};
 
 use super::{block_tags, drops, is_liquid, is_solid};
@@ -191,7 +191,7 @@ enum Container {
 fn container(block: BlockId) -> Container {
     static TABLE: OnceLock<Box<[Container]>> = OnceLock::new();
     TABLE.get_or_init(|| {
-        (0..BLOCK_COUNT)
+        (0..soulshale_data::content::block_count())
             .map(|id| {
                 let block = BlockId(id as u16);
                 if [
@@ -203,11 +203,7 @@ fn container(block: BlockId) -> Container {
                 .contains(&block)
                 {
                     Container::Closed
-                } else if BLOCKS[id]
-                    .properties
-                    .iter()
-                    .any(|&p| PROPERTIES[usize::from(p)].name == "waterlogged")
-                {
+                } else if block.default_state().value_by_name("waterlogged").is_some() {
                     Container::Waterlogged
                 } else {
                     Container::None

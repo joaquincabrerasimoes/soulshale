@@ -16,7 +16,7 @@
 use std::fmt::Write as _;
 use std::sync::{Arc, PoisonError, RwLock};
 
-use soulshale_data::block::{BLOCK_COUNT, BlockId, BlockState};
+use soulshale_data::block::{BlockId, BlockState};
 
 use crate::generated as g;
 use crate::{SUPPORTED, Version};
@@ -85,7 +85,7 @@ impl StandIns {
     /// nothing fits) and whether it is the server owner's choice.
     pub fn shown(&self, version: &Version) -> Vec<(&'static str, Option<&'static str>, bool)> {
         let overrides = self.current();
-        (0..BLOCK_COUNT)
+        (0..soulshale_data::content::block_count())
             .filter_map(|i| u16::try_from(i).ok().map(BlockId))
             .filter(|&b| !knows(version, b))
             .map(|b| {

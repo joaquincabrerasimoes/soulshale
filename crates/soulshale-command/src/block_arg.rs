@@ -435,7 +435,7 @@ impl<'r, 'a, 's> Parser<'r, 'a, 's> {
 }
 
 fn suggest_blocks(b: &mut SuggestionsBuilder<'_>) {
-    b.suggest_resource_ids(soulshale_data::registry::BLOCK.entries.iter().copied());
+    b.suggest_resource_ids(soulshale_data::registry::BLOCK.names());
 }
 
 /// `addSuggestions`: integer values as integer suggestions.

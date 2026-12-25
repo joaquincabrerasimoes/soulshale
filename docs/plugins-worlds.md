@@ -112,6 +112,69 @@ the ABI, `data.block_state_facts` (`soulshale.data` 1.11), which fills arrays fo
 - **Colour:** the base colour of the state's map colour. Maps make it lighter or darker by height and
   water depth. States that maps look through, such as air and glass, have none.
 
+### Adding blocks and items
+
+A native plugin adds blocks and items of its own in `load`:
+
+```rust
+fn load(load: &mut Load<Self>) -> Result<Self> {
+    load.block("tin:tin_block", "minecraft:iron_block")
+        .hardness(4.0)
+        .register()?;
+    load.item("tin:tin_block", "minecraft:iron_block")
+        .places("tin:tin_block")
+        .register()?;
+    load.block("tin:lamp", "minecraft:redstone_lamp")
+        .property("lit", ["true", "false"], "false")
+        .register()?;
+    load.item("tin:tin_ingot", "minecraft:iron_ingot").register()?;
+    Ok(Self)
+}
+```
+
+From then on they work in commands (`/setblock ~ ~ ~ tin:lamp[lit=true]`, `/give`), data packs and
+all calls of the API, and the world saves them. The [`blocks`](../examples/blocks) example is a
+complete plugin.
+
+**Players need a mod with the same blocks and items.** An unmodified client does not know them.
+
+- **What a new block takes from Vanilla:** each block is like one Vanilla block, or like one state of
+  it (`minecraft:furnace[lit=true]`). It has its shape, sounds, light, map colour, piston reaction
+  and whether it needs the right tool. `hardness`, `blast_resistance` and `light` change those values.
+  All states of the new block are the same in this: a `lamp[lit=true]` shines only if every state does.
+- **What it does not take:** the properties (name them with `property`), the block entity, tags,
+  drops, burning, and what the block does by itself. Redstone does not switch the lamp above; do that
+  in your event handlers.
+- **Drops and tools come from a data pack**, best [the plugin's own](plugins.md#plugin-data-packs):
+  a loot table `data/tin/loot_table/blocks/tin_block.json`, without which the block drops nothing, and
+  tags such as `data/minecraft/tags/block/mineable/pickaxe.json`.
+- **An item** has the components of the Vanilla item it is like. `places` names the block it places,
+  which must be registered first; `max_stack_size` changes the largest stack.
+- **Order of the values:** a property with the name and the values of a Vanilla property, in the same
+  order, is that property for the server too. For `lit` and others with yes and no that is `true`,
+  then `false`.
+- **Only in `load`.** The new blocks and items are in the game when all plugins are loaded. From
+  `enable` on, `BlockState::parse` and other calls know them; `register` already returns the ids.
+
+**Worlds in the server's own format are saved with the ids of the blocks.** So:
+
+- Register the same blocks in the same order at every start. A new version of your plugin may add
+  blocks at the end. If several plugins add blocks, those of the plugin that loads first come first,
+  so a plugin that is new, or that adds blocks, can move the ids of the others.
+- When blocks a world was saved with are gone or changed their order or properties, the server
+  refuses to open the world and changes nothing in it. Put the plugins back as they were.
+- **Anvil worlds are saved with names and always open.** Without the plugin its blocks turn into air,
+  with a warning in the console, and are lost once the chunk is saved. Make a backup before you
+  remove such a plugin.
+- What a plugin registered stays when its `load` fails afterwards; the console says so. While the
+  server runs, such a plugin cannot be [turned off](plugins.md#turning-plugins-off-and-on), and one
+  that adds new blocks cannot be turned on.
+- Blocks and items belong to the whole process. With several servers in one process the first one
+  settles them when its plugins are loaded. A later server gets the same ids for exactly the same
+  blocks and items, and an error for others.
+
+In the C ABI these are `register_block` and `register_item` of `soulshale.data` 1.14.
+
 ## Chunks
 
 `chunk_state`, `is_chunk_loaded`, `load_chunk` (loads or generates a chunk now),

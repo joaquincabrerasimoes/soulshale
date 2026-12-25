@@ -11,7 +11,7 @@ use soulshale_abi::data::{
 use soulshale_abi::{BlockState, ItemsMut, Key, Str, status};
 use soulshale_command_exec::systems::RegistryTags;
 use soulshale_config::{RuleSet as _, ServerRules, WorldRules};
-use soulshale_data::block::{BlockId, BlockKind, PushReaction, STATE_COUNT, flags, ids};
+use soulshale_data::block::{BlockId, BlockKind, PushReaction, flags, ids};
 use soulshale_data::item::{ItemId, Rarity};
 use soulshale_data::names;
 use soulshale_plugin_host::PluginHost;
@@ -109,7 +109,7 @@ fn state_range<T>(
     let first = usize::try_from(first).unwrap_or(usize::MAX);
     let end = first
         .checked_add(len)
-        .filter(|&end| len == 0 || end <= STATE_COUNT)
+        .filter(|&end| len == 0 || end <= soulshale_data::content::state_count())
         .ok_or_else(|| Error::invalid("the range reaches past the last block state"))?;
     Ok((first..end)
         .map_while(|id| u16::try_from(id).ok())
@@ -132,7 +132,7 @@ impl DataGlobal for Services {
         out: &mut dyn FnMut(&Str),
     ) -> Result<()> {
         if let Some(r) = soulshale_data::registry::Registry::by_name(registry) {
-            for e in r.entries {
+            for e in r.names() {
                 out(&Str::new(e));
             }
             return Ok(());
@@ -420,7 +420,7 @@ impl DataGlobal for Constants {
         for (out, state) in rgb.iter_mut().zip(rgb_states) {
             *out = state.map_rgb().unwrap_or(map_rgb::NONE);
         }
-        facts.total = u32::try_from(STATE_COUNT).unwrap_or(u32::MAX);
+        facts.total = u32::try_from(soulshale_data::content::state_count()).unwrap_or(u32::MAX);
         Ok(())
     }
 

@@ -240,7 +240,10 @@ pub struct ToolInfo {
 impl ItemId {
     #[inline]
     pub fn info(self) -> &'static ItemInfo {
-        &ITEMS[usize::from(self.0)]
+        match ITEMS.get(usize::from(self.0)) {
+            Some(info) => info,
+            None => crate::content::item(self.0).unwrap_or(&ITEMS[0]),
+        }
     }
 
     #[inline]

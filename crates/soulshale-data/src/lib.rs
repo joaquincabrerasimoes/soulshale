@@ -32,6 +32,7 @@ pub mod raw {
 }
 
 pub mod block;
+pub mod content;
 pub mod datafix;
 pub mod entity;
 pub mod fluid;

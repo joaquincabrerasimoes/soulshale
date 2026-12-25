@@ -93,6 +93,14 @@ version shows its section.
 
 ### Plugins
 
+- **Native plugins can add their own blocks and items.** In `load`, `load.block("tin:tin_block",
+  "minecraft:iron_block")` adds a block that is like a Vanilla one, with properties of its own if you
+  want, and `load.item(..)` an item, for example the one that places the block. They work in commands
+  and data packs and are saved with the world. Drops and tool tags come from the plugin's data pack.
+  Players need a mod with the same blocks. A world with such blocks opens only while the plugin is
+  there; in an Anvil world they turn into air without it. See
+  [Adding blocks and items](docs/plugins-worlds.md#adding-blocks-and-items) and the example `blocks`
+  (`soulshale.data` 1.14).
 - **Java plugins can ask protection plugins before they change blocks** (with the next Open Bukkit
   Layer). A tree cutter or an area mining tool learns with one question whether a player may build at
   a place, or which blocks of a box are refused, whether the protection plugin is a Java, a native or

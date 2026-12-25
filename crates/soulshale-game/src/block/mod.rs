@@ -146,7 +146,7 @@ pub use weather::Climate;
 
 use soulshale_base::BlockPos;
 use soulshale_block::{Class, class_of_block};
-use soulshale_data::block::{BLOCK_COUNT, BlockId, BlockState, ids};
+use soulshale_data::block::{BlockId, BlockState, ids};
 use soulshale_world::entity::EntityId;
 
 use crate::state::Level;
@@ -177,7 +177,7 @@ impl Behaviours {
         reason = "registry, table and node indices stay far below the id type's range"
     )]
     pub fn vanilla() -> Behaviours {
-        let blocks = (0..BLOCK_COUNT)
+        let blocks = (0..soulshale_data::content::block_count())
             .map(|id| vanilla_behaviour(BlockId(id as u16)))
             .collect();
         Behaviours {

@@ -25,6 +25,7 @@ mod children;
 mod click;
 mod commands;
 mod console;
+mod content;
 mod context;
 mod density;
 pub use context::{PlayerWorlds, with_player_worlds};
@@ -82,6 +83,7 @@ pub use click::CLICK_CALLBACK_PREFIX;
 pub use commands::{
     Arg, ArgValue, CommandNode, CommandTree, SUGGEST_PREFIX, Sender, Suggested, TypedArg,
 };
+pub use content::{ContentRegistry, ContentRegistryRef};
 pub use density::PluginDensity;
 pub use entity_views::EntityView;
 pub use events::{
@@ -277,6 +279,8 @@ pub(crate) struct Plugin {
     pub(crate) keeps_awake: AtomicBool,
     /// The keys a child plugin made ([`quota::key`]).
     pub(crate) new_keys: AtomicU32,
+    /// How many blocks and items it registered.
+    pub(crate) added_content: AtomicU32,
     /// The newest minor version of `soulshale.events` it asked for (0 for none): what its
     /// handlers know ([`events::bus::Subscriber::knows`]).
     pub(crate) events_minor: AtomicU16,
@@ -327,6 +331,7 @@ impl Plugin {
             refusals: commands::Refusals::default(),
             keeps_awake: AtomicBool::new(false),
             new_keys: AtomicU32::new(0),
+            added_content: AtomicU32::new(0),
             events_minor: AtomicU16::new(0),
             manifest,
         }
@@ -1036,6 +1041,7 @@ impl PluginHost {
             let why = format!("its load failed (status {result})");
             plugin.stop(why.clone());
             self.inner.forget(local);
+            plugin.note_kept_content();
             return Err(why);
         }
         Ok(plugin)

@@ -101,6 +101,16 @@ impl PropertySlot {
         }
     }
 
+    /// The distinct property ([`PROPERTIES`] index).
+    pub(crate) fn property_index(&self) -> u16 {
+        u16::from(self.property)
+    }
+
+    /// This property in a block where the properties after it have `stride` states.
+    pub(crate) fn with_stride(self, stride: u16) -> Self {
+        Self::new(self.handle, self.property, self.first, self.count, stride)
+    }
+
     /// The value index of the state at `offset` from its block's first state.
     #[inline]
     #[allow(

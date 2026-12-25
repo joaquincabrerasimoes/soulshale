@@ -7,7 +7,7 @@
 
 use std::sync::OnceLock;
 
-use soulshale_data::block::{BLOCK_COUNT, BlockId, BlockState};
+use soulshale_data::block::{BlockId, BlockState};
 
 mod blocks;
 #[cfg(test)]
@@ -342,7 +342,7 @@ pub enum Class {
 fn table() -> &'static [Class] {
     static TABLE: OnceLock<Vec<Class>> = OnceLock::new();
     TABLE.get_or_init(|| {
-        let mut table = vec![Class::Plain; BLOCK_COUNT];
+        let mut table = vec![Class::Plain; soulshale_data::content::block_count()];
         let mut name = String::new();
         for &(class, blocks) in CLASSES {
             for block in blocks {
@@ -376,6 +376,7 @@ pub fn class_of(state: BlockState) -> Class {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use soulshale_data::block::BLOCK_COUNT;
 
     #[test]
     fn every_listed_block_exists() {

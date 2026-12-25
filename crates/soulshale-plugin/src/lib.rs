@@ -58,6 +58,7 @@ pub mod chunk;
 mod color;
 mod command;
 mod container;
+mod content;
 mod context_goal;
 mod ctx;
 mod data;
@@ -105,6 +106,7 @@ pub use command::{
     permissions_changed, run_console, server_commands, taken_commands, update,
 };
 pub use container::Container;
+pub use content::{AddedBlock, NewBlock, NewItem};
 pub use context_goal::{ContextGoal, MobGoal};
 pub use ctx::{Ctx, Owner};
 pub use data::{

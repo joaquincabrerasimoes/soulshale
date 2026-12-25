@@ -8,7 +8,6 @@
     reason = "Vanilla's numeric casts: `as` truncates, saturates and rounds like Java's primitive conversions"
 )]
 
-use soulshale_data::names;
 use std::sync::{Arc, Weak};
 
 use soulshale_abi::item_stack;
@@ -29,6 +28,7 @@ use soulshale_server_state::parts::WorldState;
 use soulshale_server_state::player_list::Uuid;
 use soulshale_server_state::{WorldId, access, dimensions, player_list};
 
+pub use advancements::grant_gate;
 pub use bounds::valid_position;
 pub use frame::{
     GlobalTask, MobPorts, PluginFrame, PluginLevel, PluginParts, PluginPorts, PluginTask,
@@ -61,6 +61,7 @@ mod combat_props;
 pub mod command_tree;
 mod commands;
 mod constants;
+mod content;
 mod copies;
 mod data;
 mod deaths;
@@ -243,6 +244,9 @@ pub fn load<T>(
                 .chain(soulshale_data::dynamic_registries::DIMENSION.iter())
                 .map(|r| (*r).to_owned())
                 .collect(),
+            content: Some(soulshale_plugin_host::ContentRegistryRef(Arc::new(
+                content::Registrations::new(),
+            ))),
             game: soulshale_plugin_host::Game {
                 minecraft: soulshale_data::version::VERSION_ID.to_owned(),
                 protocol: soulshale_data::version::PROTOCOL_VERSION,
@@ -274,31 +278,6 @@ pub struct NetHooks {
     pub tap: Arc<soulshale_protocol::tap::PacketTap>,
     /// The plugins' HTTP handlers of the game port.
     pub http: Arc<soulshale_net::http::HttpPlugins>,
-}
-
-/// Paper's `PlayerAdvancementCriterionGrantEvent` for a player's advancements: asks the
-/// plugins (`PLAYER_ADVANCEMENT_CRITERION`) before a criterion is granted, when one listens.
-pub fn grant_gate(plugin: &PluginParts, player: u128) -> soulshale_game::advancements::GrantGate {
-    let host = plugin.plugins.clone();
-    soulshale_game::advancements::GrantGate(Arc::new(move |events, advancement, criterion| {
-        let kind = soulshale_abi::events::event::PLAYER_ADVANCEMENT_CRITERION;
-        if !host.wants(kind) {
-            return true;
-        }
-        if let Some(events) = events {
-            return events.criterion_grant(player, advancement, criterion);
-        }
-        let mut event = soulshale_plugin_host::GameEvent {
-            kind,
-            entity: player,
-            entity_type: names::entity_type::PLAYER,
-            key: advancement,
-            text: criterion,
-            ..soulshale_plugin_host::GameEvent::default()
-        };
-        host.game_event(None, &mut event);
-        !event.cancelled
-    }))
 }
 
 // --- Fields of records a plugin passes ---------------------------------------------------------

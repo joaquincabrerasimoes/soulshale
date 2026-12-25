@@ -866,7 +866,7 @@ mod tests {
                 }
                 "minecraft:worldgen/biome" => vec!["minecraft:plains".into()],
                 _ => soulshale_data::registry::Registry::by_name(registry)
-                    .map(|r| r.entries.iter().map(|e| (*e).to_owned()).collect())
+                    .map(|r| r.names().map(str::to_owned).collect())
                     .unwrap_or_default(),
             }
         }

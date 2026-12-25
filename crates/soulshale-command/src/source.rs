@@ -85,7 +85,7 @@ pub trait Source {
     /// data; the game adds data-driven ones.
     fn registry_entries(&self, registry: &str) -> Vec<String> {
         soulshale_data::registry::Registry::by_name(registry)
-            .map(|r| r.entries.iter().map(|e| (*e).to_owned()).collect())
+            .map(|r| r.names().map(str::to_owned).collect())
             .unwrap_or_default()
     }
 

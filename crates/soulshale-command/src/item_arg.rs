@@ -157,7 +157,7 @@ impl ItemParser<'_, '_, '_> {
         match self.suggest {
             ItemSuggest::Nothing => {}
             ItemSuggest::Item => {
-                b.suggest_resource_ids(ITEM.entries.iter().copied());
+                b.suggest_resource_ids(ITEM.names());
             }
             ItemSuggest::StartComponents => {
                 if empty {
@@ -505,7 +505,7 @@ impl Peg<'_, '_, '_> {
                     b.suggest_matching([c.to_string().as_str()]);
                 }
                 Hint::Items => {
-                    b.suggest_resource_ids(ITEM.entries.iter().copied());
+                    b.suggest_resource_ids(ITEM.names());
                 }
                 Hint::ItemTags => {
                     let tags: Vec<String> = source

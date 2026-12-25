@@ -148,7 +148,10 @@ impl BlockId {
     /// Static facts of this block.
     #[inline]
     pub fn info(self) -> &'static BlockInfo {
-        &BLOCKS[usize::from(self.0)]
+        match BLOCKS.get(usize::from(self.0)) {
+            Some(info) => info,
+            None => crate::content::block(self.0).unwrap_or(&BLOCKS[0]),
+        }
     }
 
     /// Registry name, e.g. `minecraft:stone`.
@@ -182,21 +185,41 @@ impl BlockState {
         usize::from(self.0)
     }
 
+    /// The facts of a state added at startup; `None` for an id nobody has, whose facts read
+    /// like air's.
+    fn added(self) -> Option<&'static crate::content::StateFacts> {
+        crate::content::state(self.0)
+    }
+
+    #[inline]
+    fn light(self) -> u8 {
+        match STATE_LIGHT.get(self.index()) {
+            Some(&light) => light,
+            None => self.added().map_or(STATE_LIGHT[0], |s| s.light),
+        }
+    }
+
     /// Whether the id is a valid state id.
     #[inline]
     pub fn is_valid(self) -> bool {
-        self.index() < STATE_COUNT
+        self.index() < STATE_COUNT || crate::content::state(self.0).is_some()
     }
 
     #[inline]
     pub fn block(self) -> BlockId {
-        BlockId(STATE_BLOCK[self.index()])
+        match STATE_BLOCK.get(self.index()) {
+            Some(&block) => BlockId(block),
+            None => BlockId(self.added().map_or(0, |s| s.block)),
+        }
     }
 
     /// All `flags` bits of this state.
     #[inline]
     pub fn flags(self) -> u32 {
-        STATE_FLAGS[self.index()]
+        match STATE_FLAGS.get(self.index()) {
+            Some(&flags) => flags,
+            None => self.added().map_or(STATE_FLAGS[0], |s| s.flags),
+        }
     }
 
     /// Whether all bits of `flag` (from [`flags`]) are set.
@@ -217,12 +240,12 @@ impl BlockState {
 
     #[inline]
     pub fn light_emission(self) -> u8 {
-        STATE_LIGHT[self.index()] >> 4
+        self.light() >> 4
     }
 
     #[inline]
     pub fn light_dampening(self) -> u8 {
-        STATE_LIGHT[self.index()] & 15
+        self.light() & 15
     }
 
     /// The base colour of its map colour (`0xRRGGBB`), `None` for `MapColor.NONE`.
@@ -233,13 +256,18 @@ impl BlockState {
 
     #[inline]
     pub fn fluid_state(self) -> FluidState {
-        FluidState(STATE_FLUID[self.index()])
+        match STATE_FLUID.get(self.index()) {
+            Some(&fluid) => FluidState(fluid),
+            None => self.added().map_or(FluidState(STATE_FLUID[0]), |s| s.fluid),
+        }
     }
 
     #[inline]
     fn shape(self, kind: usize) -> Shape {
-        let set = &SHAPE_SETS[usize::from(STATE_SHAPES[self.index()])];
-        SHAPES[usize::from(set[kind])]
+        match STATE_SHAPES.get(self.index()) {
+            Some(&set) => SHAPES[usize::from(SHAPE_SETS[usize::from(set)][kind])],
+            None => self.added().map_or(&[], |s| s.shapes[kind]),
+        }
     }
 
     /// Collision shape in an empty level, without the random offset (see `flags::COLLISION_OFFSET`).
@@ -252,7 +280,10 @@ impl BlockState {
     /// cell; `None` when it collides like its single box (or is empty).
     #[inline]
     pub fn collision_grid(self) -> Option<&'static CollisionGrid> {
-        let set = &SHAPE_SETS[usize::from(STATE_SHAPES[self.index()])];
+        let Some(&set) = STATE_SHAPES.get(self.index()) else {
+            return self.added().and_then(|s| s.grid);
+        };
+        let set = &SHAPE_SETS[usize::from(set)];
         (set[6] != 0).then(|| &COLLISION_GRIDS[usize::from(set[6])])
     }
 
@@ -285,23 +316,28 @@ impl BlockState {
     /// Rarely used facts (destroy speed, map colour, push reaction, sturdy faces, …).
     #[inline]
     pub fn misc(self) -> &'static StateMisc {
-        &MISC[usize::from(STATE_MISC[self.index()])]
+        match STATE_MISC.get(self.index()) {
+            Some(&misc) => &MISC[usize::from(misc)],
+            None => self
+                .added()
+                .map_or(&MISC[usize::from(STATE_MISC[0])], |s| &s.misc),
+        }
     }
 
     /// Position of `property` in this state's block and the stride of its values.
-    fn locate(self, property: &str) -> Option<(&'static BlockInfo, usize, u16, u16)> {
+    fn locate(self, property: &str) -> Option<(&'static BlockInfo, u16, u16, u16)> {
         let info = self.block().info();
         let properties = info.properties;
         let i = properties
             .iter()
-            .position(|&p| PROPERTIES[usize::from(p)].name == property)?;
-        let count = |p: u16| u16::try_from(PROPERTIES[usize::from(p)].values.len()).ok();
+            .position(|&p| crate::content::property(p).name == property)?;
+        let count = |p: u16| u16::try_from(crate::content::property(p).values.len()).ok();
         let mut stride: u16 = 1;
         for &p in &properties[i + 1..] {
             stride = stride.checked_mul(count(p)?)?;
         }
         let p = properties[i];
-        Some((info, usize::from(p), stride, count(p)?))
+        Some((info, p, stride, count(p)?))
     }
 
     /// Value of the property named `property`, e.g. `facing` → `north`: for properties named
@@ -309,14 +345,20 @@ impl BlockState {
     pub fn value_by_name(self, property: &str) -> Option<&'static str> {
         let (info, p, stride, count) = self.locate(property)?;
         let index = (self.0 - info.first_state) / stride % count;
-        PROPERTIES[p].values.get(usize::from(index)).copied()
+        crate::content::property(p)
+            .values
+            .get(usize::from(index))
+            .copied()
     }
 
     /// This state with the property named `property` set to `value` (see
     /// [`Self::value_by_name`]; code uses the typed [`Self::with`]).
     pub fn with_by_name(self, property: &str, value: &str) -> Option<Self> {
         let (info, p, stride, count) = self.locate(property)?;
-        let new = u16::try_from(PROPERTIES[p].values.iter().position(|v| *v == value)?).ok()?;
+        let new = {
+            let values = crate::content::property(p).values;
+            u16::try_from(values.iter().position(|v| *v == value)?).ok()?
+        };
         let old = (self.0 - info.first_state) / stride % count;
         Some(Self(self.0 - old * stride + new * stride))
     }
@@ -327,7 +369,7 @@ impl BlockState {
         let offset = self.0 - info.first_state;
         let mut stride = info.state_count;
         info.properties.iter().map(move |&p| {
-            let prop = &PROPERTIES[usize::from(p)];
+            let prop = crate::content::property(p);
             let count = u16::try_from(prop.values.len()).unwrap_or(u16::MAX);
             stride /= count;
             let v = prop.values[usize::from(offset / stride % count)];

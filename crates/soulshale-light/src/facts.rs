@@ -8,7 +8,7 @@ use soulshale_base::jcast;
 use std::sync::OnceLock;
 
 use soulshale_base::Direction;
-use soulshale_data::block::{BlockState, STATE_COUNT, STATE_LIGHT, flags};
+use soulshale_data::block::{BlockState, STATE_LIGHT, flags};
 
 /// A face shape: 16 rows of 16 bits.
 type Face = [u16; 16];
@@ -40,7 +40,7 @@ impl LightFacts {
     fn build() -> LightFacts {
         let mut faces: Vec<[Face; 6]> = vec![[[0; 16]; 6]];
         let mut index = soulshale_base::hash::FxHashMap::default();
-        let shape = (0..STATE_COUNT)
+        let shape = (0..soulshale_data::content::state_count())
             .map(|id| {
                 let state = BlockState(u16::try_from(id).unwrap_or(0));
                 if !state.has(flags::CAN_OCCLUDE)

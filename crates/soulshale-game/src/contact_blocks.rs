@@ -98,7 +98,7 @@ impl BlockFacts {
         lava: u16,
     ) -> BlockFacts {
         let set = |ids: &[u32]| {
-            let mut v = vec![false; soulshale_data::block::BLOCK_COUNT];
+            let mut v = vec![false; soulshale_data::content::block_count()];
             for &id in ids {
                 if let Some(slot) = usize::try_from(id).ok().and_then(|i| v.get_mut(i)) {
                     *slot = true;

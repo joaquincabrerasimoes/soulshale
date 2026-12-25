@@ -40,7 +40,8 @@ pub fn id_table_path(level_dir: &Path, data_version: i32) -> PathBuf {
 pub fn id_table_text() -> String {
     let mut text = String::with_capacity(2 << 20);
     text.push_str("[block_states]\n");
-    for id in (0..STATE_COUNT).filter_map(|id| u16::try_from(id).ok()) {
+    let states = soulshale_data::content::state_count();
+    for id in (0..states).filter_map(|id| u16::try_from(id).ok()) {
         let state = BlockState(id);
         text.push_str(state.block().name());
         let mut first = true;
@@ -56,12 +57,35 @@ pub fn id_table_text() -> String {
     }
     for (name, registry) in TABLES {
         let _ = writeln!(text, "[{name}]");
-        for entry in registry.entries {
+        for entry in registry.names() {
             text.push_str(entry);
             text.push('\n');
         }
     }
     text
+}
+
+/// Whether the id table `text` names an entry that is not Vanilla's.
+pub(crate) fn has_added_content(text: &str) -> bool {
+    text.lines()
+        .any(|l| !l.starts_with('[') && !l.starts_with("minecraft:"))
+}
+
+/// Whether every id of the id table `old` has the same name in `new`, which may have more ids at
+/// the end of its lists: records written with `old` read the same with `new`.
+pub(crate) fn extends(old: &str, new: &str) -> bool {
+    let lists = |text| {
+        let mut lists: Vec<Vec<&str>> = Vec::new();
+        for line in str::lines(text) {
+            match lists.last_mut() {
+                Some(list) if !line.starts_with('[') => list.push(line),
+                _ => lists.push(vec![line]),
+            }
+        }
+        lists
+    };
+    let (old, new) = (lists(old), lists(new));
+    old.len() == new.len() && old.iter().zip(&new).all(|(old, new)| new.starts_with(old))
 }
 
 const TABLES: [(&str, &Registry); 3] = [

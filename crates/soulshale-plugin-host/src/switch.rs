@@ -328,6 +328,12 @@ impl Inner {
             "it stores the data of the players"
         } else if self.registry_modifiers.has_plugin(local) {
             "it changed the game's registries when the server started"
+        } else if self
+            .plugin(local)
+            .is_some_and(|p| p.added_content.load(Ordering::Relaxed) > 0)
+        {
+            // It would stay off after a restart, and the worlds with its blocks closed.
+            "it adds blocks or items the worlds are saved with"
         } else {
             return None;
         };

@@ -46,7 +46,7 @@ mod tests;
 use std::sync::OnceLock;
 
 use soulshale_base::{BlockPos, Direction, Vec3};
-use soulshale_data::block::{BLOCKS, BlockId, BlockKind, BlockState, ids};
+use soulshale_data::block::{BlockId, BlockKind, BlockState, ids};
 use soulshale_data::item::ItemId;
 
 use util::{DirExt, StateExt};
@@ -515,8 +515,8 @@ pub fn can_survive(
 fn wall_variants() -> &'static [u16] {
     static TABLE: OnceLock<Vec<u16>> = OnceLock::new();
     TABLE.get_or_init(|| {
-        let mut table = vec![u16::MAX; BLOCKS.len()];
-        for (id, info) in BLOCKS.iter().enumerate() {
+        let mut table = vec![u16::MAX; soulshale_data::content::block_count()];
+        for (id, info) in soulshale_data::content::blocks().enumerate() {
             use BlockKind as K;
             let standing = matches!(
                 info.kind,
