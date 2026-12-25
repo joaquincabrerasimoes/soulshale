@@ -1335,6 +1335,8 @@ mod joint_saves;
 
 #[path = "extra_worlds_tests/join_input.rs"]
 mod join_input;
+#[path = "extra_worlds_tests/waiting_joins.rs"]
+mod waiting_joins;
 
 #[path = "extra_worlds_tests/join_placement.rs"]
 mod join_placement;
